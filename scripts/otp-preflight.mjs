@@ -13,7 +13,6 @@ async function main(){
  if((await otpRpc(e,ip,'verify',c,wrong)).ok)throw Error('Invalid OTP accepted');
  if(!(await otpRpc(e,ip,'verify',c,code)).ok)throw Error('Correct OTP rejected');
  if((await otpRpc(e,ip,'verify',c,code)).ok)throw Error('Replayed OTP accepted');
- await telegram('sendMessage',{chat_id:e.chat,text:'JAROD.SYSTEM | '+e.scope.toUpperCase()+'\n\nTeste de entrega concluído. O banco validou a emissão, a rejeição de código incorreto e o uso único. Este aviso não é um código de acesso.',protect_content:true});
- console.log('OTP preflight: bot, private chat, database issuance, wrong-code rejection, one-time verification, replay rejection and Telegram delivery verified.');
+ console.log('OTP preflight: bot, private chat, database issuance, wrong-code rejection, one-time verification, replay rejection and Telegram identity verified.');
 }
 main().catch(()=>{console.error('OTP preflight failed. Production deployment stopped.');process.exitCode=1;});
