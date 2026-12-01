@@ -1,6 +1,6 @@
-import {next,ipAddress} from '@vercel/functions';
+import {next,ipAddress,waitUntil} from '@vercel/functions';
 import {timingSafeEqual,randomBytes} from 'node:crypto';
-import {mac,otpCookie,sessionCookie,sessionAge,challengeAge,newCode,newChallenge,cookie,readCookie,otpRpc,sendCode} from './lib/otp.mjs';
+import {mac,otpCookie,sessionCookie,sessionAge,challengeAge,newCode,newChallenge,cookie,readCookie,otpRpc,sendCode,expireCode} from './lib/otp.mjs';
 export const config={runtime:'nodejs'};
 const env=()=>({secret:process.env.Z_GATE_SECRET,key:process.env.Z_GATE_API_KEY,url:process.env.Z_GATE_URL,scope:process.env.Z_GATE_SCOPE,token:process.env.Z_OTP_BOT_TOKEN,chat:process.env.Z_OTP_CHAT_ID});
 const same=(a,b)=>{const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&timingSafeEqual(x,y);};
@@ -27,7 +27,8 @@ export default async function middleware(req){
  if(u.pathname==='/__zotp/request'){
  const c=newChallenge(),code=newCode();const r=await otpRpc(e,ip,'issue',c,code);
  if(!r.ok)return page('Aguarde antes de solicitar outro código.',429,r.retry||60);
- await sendCode(e,code);
+ const messageId=await sendCode(e,code);
+ waitUntil(expireCode(e,messageId).catch(()=>console.warn('OTP message cleanup failed')));
  return page('Código enviado ao Telegram. Válido por cinco minutos.',200,0,'verify',cookie(otpCookie,c,challengeAge));
  }
  if(u.pathname==='/__zotp/verify'){
