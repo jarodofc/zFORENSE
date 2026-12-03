@@ -16,3 +16,6 @@ test('client script compiles and exits without a login form',()=>{
 });
 
 test('final alarm lasts five seconds, alternates pitch and bounds signal gain',()=>{const p=alarmProfile();assert.equal(p.delay,5000);assert.equal(p.tones.length,20);assert.ok(p.tones.every(t=>t.gain>.1&&t.gain<=.18&&t.offset+t.duration<=5));assert.notEqual(p.tones[0].frequency,p.tones[1].frequency);});
+
+import {renderApprovalPage} from '../lib/approval-view.mjs';
+test('login page keeps secure form and client hooks in both modes',()=>{for(const mode of ['request','pending']){const html=renderApprovalPage('<script>alert(1)</script>',401,mode);for(const id of ['approval-form','approval-status','approval-timer','approval-count','approval-progress','approval-ring','approval-button-label'])assert.ok(html.includes('id="'+id+'"'));assert.ok(html.includes('method="post" action="/__zapproval/'+(mode==='pending'?'poll':'request')+'"'));assert.ok(html.includes('&lt;script&gt;'));assert.ok(!html.includes('<script>alert(1)</script>'));assert.ok(!html.includes('approval-sound'));assert.ok(html.includes('prefers-reduced-motion'));assert.ok(html.includes('viewport-fit=cover'));}});
