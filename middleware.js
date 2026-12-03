@@ -1,6 +1,6 @@
 import {next,ipAddress,waitUntil} from '@vercel/functions';
 import {randomBytes} from 'node:crypto';
-import {mac,challengeCookie,sessionCookie,sessionAge,challengeAge,newChallenge,parseChallenge,cookie,readCookie,rpc,sendApproval,expireCode,validReview,same,sessionMac} from './lib/approval.mjs';
+import {mac,challengeCookie,sessionCookie,sessionAge,challengeAge,newChallenge,parseChallenge,cookie,readCookie,rpc,sendApproval,expireApproval,validReview,same,sessionMac} from './lib/approval.mjs';
 export const config={runtime:'nodejs'};
 const env=()=>({secret:process.env.Z_GATE_SECRET,key:process.env.Z_GATE_API_KEY,url:process.env.Z_GATE_URL,scope:process.env.Z_GATE_SCOPE,token:process.env.Z_OTP_BOT_TOKEN,chat:process.env.Z_OTP_CHAT_ID});
 const headers={'Cache-Control':'no-store','Content-Type':'text/html; charset=utf-8','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"};
@@ -38,9 +38,9 @@ export default async function middleware(req){
    if(u.pathname==='/__zapproval/request'){
     const c=newChallenge(),r=await rpc(e,ip,'issue',c);
     if(r.state!=='pending')return page('Aguarde antes de solicitar novamente.',429,r.retry||15);
-    try{const mid=await sendApproval(e,c.id,ip,req.headers.get('user-agent')||'');waitUntil(expireCode(e,mid).catch(()=>console.warn('Approval message cleanup failed')));const delivered=await rpc(e,ip,'delivered',c);if(delivered.state!=='delivered')throw Error('Approval delivery state unavailable');}
+    try{const mid=await sendApproval(e,c.id,ip,req.headers.get('user-agent')||'');waitUntil(expireApproval(e,mid).catch(()=>console.warn('Approval message cleanup failed')));const delivered=await rpc(e,ip,'delivered',c);if(delivered.state!=='delivered')throw Error('Approval delivery state unavailable');}
     catch{await rpc(e,ip,'failed',c).catch(()=>{});return page('Não foi possível enviar a solicitação. Tente novamente.',503);}
-    return page('AGUARDANDO APROVAÇÃO NO TELEGRAM · 15 SEGUNDOS.',200,0,'pending',cookie(challengeCookie,c.id+'.'+c.secret,challengeAge));
+    return page('AGUARDANDO APROVAÇÃO NO TELEGRAM · 30 SEGUNDOS.',200,0,'pending',cookie(challengeCookie,c.id+'.'+c.secret,challengeAge));
    }
    if(u.pathname==='/__zapproval/poll'){
     const wantsJson=req.headers.get('accept')==='application/json',r=parts?await rpc(e,ip,'poll',parts):{state:'expired'};
