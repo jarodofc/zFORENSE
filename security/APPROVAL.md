@@ -14,3 +14,6 @@ Após a migração inicial, aplique também `security/approval-timeout-30s.sql`.
 
 ## Contagem sonora
 O clique em solicitar acesso habilita Web Audio; após entrega, bipes aceleram e sobem de frequência com ganho limitado, até 30 segundos. O resultado continua determinado pelo banco. Recusa confirmada toca um alerta alternado de frequência durante cinco segundos, com ganho digital limitado, e então redireciona mesmo sem áudio disponível. Aprovação encerra a contagem imediatamente. Não há botão de silenciamento no formulário; o volume do dispositivo continua sob controle do usuário. Após recarregar, o áudio exige interação e a contagem é recuperada quando possível. Navegadores podem impedir reprodução automática. O fluxo sem JavaScript permanece funcional.
+
+## Interface Crimson Frost
+Marca Lúmen original incorporada como SVG, cartão Liquid Glass, ilha de estado, dial de tempo restante, barra de progresso e estados visuais de envio, espera, recusa e autorização. CSS responsivo, sem fontes externas ou novas dependências, com suporte a redução de movimento e transparência. O protocolo e o alarme permanecem inalterados.
