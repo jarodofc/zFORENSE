@@ -163,8 +163,7 @@ async function handleSubdomains(req, res) {
       const rows = await r.json();
       const set = new Map();
       for (const row of (Array.isArray(rows) ? rows : [])) {
-        const names = String(row.name_value || '').split(/?
-/);
+        const names = String(row.name_value || '').split(/\r?\n/);
         for (const raw of names) {
           const sub = raw.trim().toLowerCase().replace(/^\*\./, '');
           if (!sub || (!sub.endsWith(`.${domain}`) && sub !== domain)) continue;
@@ -202,8 +201,7 @@ async function handleSubdomains(req, res) {
       const txt = await r.text();
       if (txt && !/error|API count exceeded/i.test(txt)) {
         const set = new Map();
-        for (const line of txt.split(/?
-/)) {
+        for (const line of txt.split(/\r?\n/)) {
           const parts = line.trim().split(',');
           const host = (parts[0] || '').trim().toLowerCase();
           const ip = (parts[1] || '').trim();
