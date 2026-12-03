@@ -69,6 +69,6 @@
       ]
     }
   ],
-  "buildCommand": "node --test tests/approval.test.mjs && node scripts/approval-preflight.mjs && node scripts/build-static.mjs && test -f public/index.html",
+  "buildCommand": "node --test tests/approval.test.mjs tests/utils.test.cjs && node scripts/approval-preflight.mjs && node scripts/build-static.mjs && test -f public/index.html",
   "outputDirectory": "public"
 }

@@ -1,12 +1,12 @@
 'use strict';
 
-const {
+import {
   validatePublicUrl,
   fetchWithTimeout,
   readLimitedText,
   setCommonHeaders,
   sendJson
-} = require('./_utils');
+} from './_utils.js';
 
 function decodeEntities(str) {
   if (!str) return '';
@@ -64,7 +64,7 @@ function analyzeSecurityHeaders(headers) {
   };
 }
 
-module.exports = async (req, res) => {
+export default async (req, res) => {
   setCommonHeaders(req, res);
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'GET') {

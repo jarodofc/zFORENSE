@@ -1,14 +1,14 @@
 'use strict';
 
-const dns = require('node:dns').promises;
-const net = require('node:net');
-const {
+import {promises as dns} from 'node:dns';
+import net from 'node:net';
+import {
   isPrivateIp,
   fetchWithTimeout,
   setCommonHeaders,
   sendJson,
   sanitizeDomain
-} = require('./_utils');
+} from './_utils.js';
 
 function isValidCnpj(cnpj) {
   const clean = String(cnpj || '').replace(/\D/g, '');
@@ -1038,7 +1038,7 @@ async function handleReverseGeo(req, res) {
   return sendJson(res, 200, { ok: true, provider: 'Fallback', address: `${lat.toFixed(5)}, ${lon.toFixed(5)}` }, 60);
 }
 
-module.exports = async (req, res) => {
+export default async (req, res) => {
   setCommonHeaders(req, res);
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'GET') {

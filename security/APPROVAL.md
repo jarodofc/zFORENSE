@@ -4,3 +4,10 @@ Pré-requisitos antes de ativar: aplicar security/approval-migration.sql ao banc
 Validação: node --test tests/approval.test.mjs; testar solicitação, aprovação, reprovação, expiração, uso único, cookie de outro navegador, bloqueios, API sem sessão, exclusão manual e automática. Não promover até a homologação completa. A migração é aditiva; o banco e a produção OTP não são alterados por esta branch.
 
 Após a migração inicial, aplique também `security/approval-timeout-30s.sql`.
+
+## Revisão de estabilidade
+- Polling de 650 ms, sem chamadas sobrepostas, reconexão com backoff e retomada ao voltar à aba. POST de solicitação redireciona para GET, evitando reenvio ao atualizar.
+- Erros de transporte não equivalem a recusa nem liberam sessão. Formulário permite nova tentativa; limites permanecem no servidor.
+- Preflight confirma RPC, identidade e webhook ativo, com retentativas somente para verificações de leitura.
+- APIs foram convertidas para ESM conforme package.json, com testes de importação; respostas JSON privadas não ficam em cache compartilhado. Timeout de fetch também se aplica à leitura do corpo.
+- Pendências: clique real no Telegram, verificação de exclusão após 30 s sob carga, medição de latência em produção, auditoria separada de SSRF/DNS rebinding e fornecedores externos.
