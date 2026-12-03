@@ -12,7 +12,8 @@ function page(message='',status=401,retry=0,mode='request',setCookie=''){
 
 
 const json=(state,status=200,extra={})=>new Response(JSON.stringify({state}),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store',...extra}});
-const script="const el=document.getElementById('approval-status');async function poll(){try{const r=await fetch('/__zapproval/poll',{method:'POST',headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded'},body:'',cache:'no-store'});const d=await r.json();if(d.state==='approved'){location.replace('/');return}if(d.state==='pending'){setTimeout(poll,850);return}el.textContent=d.state==='rejected'?'ACESSO REPROVADO.':'SOLICITAÇÃO EXPIRADA OU INDISPONÍVEL.';const f=el.closest('form');f.action='/__zapproval/request';f.querySelector('button').textContent='SOLICITAR NOVAMENTE'}catch{el.textContent='Não foi possível verificar. Use o botão para tentar novamente.'}};poll();";
+const rejectionUrl='https://youtu.be/DLzxrzFCyOs?is=viXUltMjMdAY6ieS';
+const script="const el=document.getElementById('approval-status');async function poll(){try{const r=await fetch('/__zapproval/poll',{method:'POST',headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded'},body:'',cache:'no-store'});const d=await r.json();if(d.state==='approved'){location.replace('/');return}if(d.state==='rejected'){location.replace('https://youtu.be/DLzxrzFCyOs?is=viXUltMjMdAY6ieS');return}if(d.state==='pending'){setTimeout(poll,850);return}el.textContent=d.state==='rejected'?'ACESSO REPROVADO.':'SOLICITAÇÃO EXPIRADA OU INDISPONÍVEL.';const f=el.closest('form');f.action='/__zapproval/request';f.querySelector('button').textContent='SOLICITAR NOVAMENTE'}catch{el.textContent='Não foi possível verificar. Use o botão para tentar novamente.'}};poll();";
 export default async function middleware(req){
  const e=env(),u=new URL(req.url),ip=ipAddress(req);
  if(process.env.Z_APPROVAL_ENABLED!=='true'||!e.secret||!e.key||!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(e.url||'')||e.scope!=='zforense'||!/^\d+:[A-Za-z0-9_-]+$/.test(e.token||'')||!/^[1-9]\d*$/.test(e.chat||''))return page('Autenticação temporariamente indisponível.',503);
@@ -47,6 +48,11 @@ export default async function middleware(req){
      const val=(Math.floor(Date.now()/1000)+sessionAge)+'.'+randomBytes(16).toString('hex');
      const h=new Headers({'Cache-Control':'no-store','Content-Type':'application/json'});h.append('Set-Cookie',cookie(sessionCookie,val+'.'+sessionMac(e,val),sessionAge));h.append('Set-Cookie',cookie(challengeCookie,'',0));
      if(wantsJson)return new Response(JSON.stringify({state:'approved'}),{headers:h});h.set('Location','/');return new Response(null,{status:303,headers:h});
+    }
+    if(r.state==='rejected'){
+     const cleared=cookie(challengeCookie,'',0);
+     if(wantsJson)return json('rejected',200,{'Set-Cookie':cleared});
+     return new Response(null,{status:303,headers:{Location:rejectionUrl,'Cache-Control':'no-store','Set-Cookie':cleared}});
     }
     if(wantsJson)return json(r.state);
     return page(r.state==='pending'?'AGUARDANDO APROVAÇÃO NO TELEGRAM.':r.state==='rejected'?'ACESSO REPROVADO.':'SOLICITAÇÃO EXPIRADA OU INDISPONÍVEL.',r.state==='pending'?200:401,0,r.state==='pending'?'pending':'request');
