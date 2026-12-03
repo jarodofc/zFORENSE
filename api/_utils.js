@@ -1,7 +1,7 @@
 'use strict';
 
-const dns = require('node:dns').promises;
-const net = require('node:net');
+import {promises as dns} from 'node:dns';
+import net from 'node:net';
 
 const USER_AGENT = 'Mozilla/5.0 (compatible; zFORENSE/2.0; +https://vercel.com)';
 const MAX_RESPONSE_BYTES = 5 * 1024 * 1024; // 5 MB cap
@@ -112,21 +112,14 @@ async function validatePublicUrl(rawUrl) {
 }
 
 async function fetchWithTimeout(url, options = {}, timeoutMs = 10000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const response = await fetch(url, {
+  return fetch(url, {
       ...options,
-      signal: controller.signal,
+      signal: AbortSignal.timeout(timeoutMs),
       headers: {
         'User-Agent': USER_AGENT,
         ...(options.headers || {})
       }
-    });
-    return response;
-  } finally {
-    clearTimeout(timer);
-  }
+  });
 }
 
 async function readLimitedText(response, maxBytes = MAX_RESPONSE_BYTES) {
@@ -171,11 +164,7 @@ function setCommonHeaders(req, res) {
 }
 
 function sendJson(res, status, payload, cacheSeconds = 0) {
-  if (cacheSeconds > 0 && status >= 200 && status < 300) {
-    res.setHeader('Cache-Control', `public, s-maxage=${cacheSeconds}, stale-while-revalidate=${cacheSeconds * 2}`);
-  } else {
-    res.setHeader('Cache-Control', 'no-store');
-  }
+  res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   return res.status(status).json(payload);
 }
@@ -215,7 +204,7 @@ function sanitizeDomain(input) {
   return cleaned;
 }
 
-module.exports = {
+export {
   USER_AGENT,
   MAX_RESPONSE_BYTES,
   isPrivateIp,

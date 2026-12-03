@@ -1,7 +1,7 @@
-name: Telegram OTP validation
+name: Telegram approval validation
 on:
   push:
-    branches: ['security/telegram-otp']
+    branches: ['security/telegram-otp', 'security/login-approval']
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,5 +13,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --input-type=module --check < middleware.js
-      - run: node --test tests/otp.test.mjs
+      - run: node --check middleware.js
+      - run: node --test tests/approval.test.mjs tests/utils.test.cjs

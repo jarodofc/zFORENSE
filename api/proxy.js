@@ -1,12 +1,12 @@
 'use strict';
 
-const {
+import {
   validatePublicUrl,
   fetchWithTimeout,
   setCommonHeaders,
   sendJson,
   readLimitedBuffer
-} = require('./_utils');
+} from './_utils.js';
 
 const ALLOWED_PROXY_DOMAINS = [
   'brasilapi.com.br',
@@ -47,7 +47,7 @@ function isAllowedHost(hostname) {
   return ALLOWED_PROXY_DOMAINS.some((domain) => h === domain || h.endsWith(`.${domain}`));
 }
 
-module.exports = async (req, res) => {
+export default async (req, res) => {
   setCommonHeaders(req, res);
 
   if (req.method === 'OPTIONS') return res.status(204).end();

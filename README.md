@@ -221,3 +221,7 @@ npm run dev      # Usa a Vercel CLI para APIs e frontend
 ---
 
 <div align="center"><sub>zFORENSE · LÚMEN | Inteligência em foco.</sub></div>
+
+
+## Aprovação de login (homologação)
+Veja [a migração e critérios de ativação](security/APPROVAL.md).
