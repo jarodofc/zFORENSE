@@ -1,8 +1,18 @@
 import {next,ipAddress,waitUntil} from '@vercel/functions';
-import {randomBytes} from 'node:crypto';
+import {randomBytes,createHmac} from 'node:crypto';
+import {deviceLabel} from './lib/approval.mjs';
 import {approvalClientScript} from './lib/approval-client.mjs';
 import {renderApprovalPage} from './lib/approval-view.mjs';
 import {mac,challengeCookie,sessionCookie,sessionAge,challengeAge,newChallenge,parseChallenge,cookie,readCookie,rpc,sendApproval,expireApproval,validReview,same,sessionMac} from './lib/approval.mjs';
+
+async function mirrorLogin(id,ip,ua){
+ const secret=process.env.ZENTRA_WA_ISSUE_SECRET;
+ if(process.env.WA_LOGIN_APPROVALS_ENABLED!=='true'||typeof secret!=='string'||secret.length<32)return false;
+ const payload=JSON.stringify({project:'zf',id,time:Math.floor(Date.now()/1000),device:deviceLabel(ua),ip});
+ const sig='sha256='+createHmac('sha256',secret).update('wa-origin-issue:v1\n'+payload).digest('hex');
+ try{const r=await fetch('https://manager-telegram.vercel.app/api/whatsapp-login-issue',{method:'POST',redirect:'error',signal:AbortSignal.timeout(6000),headers:{'Content-Type':'application/json','X-Zentra-Signature':sig},body:payload});return r.ok&&(await r.json()).ok===true;}catch{return false;}
+}
+
 export const config={runtime:'nodejs'};
 const env=()=>({secret:process.env.Z_GATE_SECRET,key:process.env.Z_GATE_API_KEY,url:process.env.Z_GATE_URL,scope:process.env.Z_GATE_SCOPE,token:process.env.Z_OTP_BOT_TOKEN,chat:process.env.Z_OTP_CHAT_ID});
 const headers={'Cache-Control':'no-store','Content-Type':'text/html; charset=utf-8','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"};
@@ -38,7 +48,7 @@ export default async function middleware(req){
    if(u.pathname==='/__zapproval/request'){
     const wantsJson=req.headers.get('accept')==='application/json',c=newChallenge(),r=await rpc(e,ip,'issue',c);
     if(r.state!=='pending')return wantsJson?json(r.state,429,{'Retry-After':String(r.retry||15)}):page('Aguarde antes de solicitar novamente.',429,r.retry||15);
-    try{const mid=await sendApproval(e,c.id,ip,req.headers.get('user-agent')||'');waitUntil(expireApproval(e,mid).catch(()=>console.warn('Approval message cleanup failed')));const delivered=await rpc(e,ip,'delivered',c);if(delivered.state!=='delivered')throw Error('Approval delivery state unavailable');}
+    try{const mid=await sendApproval(e,c.id,ip,req.headers.get('user-agent')||'');waitUntil(expireApproval(e,mid).catch(()=>console.warn('Approval message cleanup failed')));const delivered=await rpc(e,ip,'delivered',c);if(delivered.state!=='delivered')throw Error('Approval delivery state unavailable');waitUntil(mirrorLogin(c.id,ip,req.headers.get('user-agent')||''));}
     catch{await rpc(e,ip,'failed',c).catch(()=>{});return wantsJson?json('unavailable',503):page('Não foi possível enviar a solicitação. Tente novamente.',503);}
     if(wantsJson)return new Response(JSON.stringify({state:'pending',remainingMs:30000}),{headers:{'Content-Type':'application/json','Cache-Control':'no-store','Set-Cookie':cookie(challengeCookie,c.id+'.'+c.secret,challengeAge)}});
     return new Response(null,{status:303,headers:{Location:'/', 'Cache-Control':'no-store','Set-Cookie':cookie(challengeCookie,c.id+'.'+c.secret,challengeAge)}});
